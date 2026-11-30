@@ -117,6 +117,11 @@ struct PhysicalDevice {
     // driver that writes back a count larger than the storage it was handed.
     BUILDER_VALUE_WITH_DEFAULT(uint32_t, over_reported_device_extension_count, 0)
 
+    // When non-zero, vkEnumerateDeviceExtensionProperties reports this many device extensions on the count
+    // query (pProperties == nullptr) and returns VK_SUCCESS, while the fill call still writes the real list.
+    // Models a driver whose count query returns a value larger than the list it actually has.
+    BUILDER_VALUE_WITH_DEFAULT(uint32_t, over_reported_device_extension_count_on_count_query, 0)
+
     BUILDER_VALUE(VkSurfaceCapabilitiesKHR, surface_capabilities)
     BUILDER_VALUE_WITH_DEFAULT(VkResult, surface_capabilities_result, VK_SUCCESS)
     BUILDER_VECTOR(VkSurfaceFormatKHR, surface_formats, surface_format)

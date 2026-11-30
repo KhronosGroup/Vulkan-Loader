@@ -647,6 +647,27 @@ TEST(EnumerateDeviceExtensionProperties, ImplicitLayerDriverOverreportsWrittenCo
               inst->vkEnumerateDeviceExtensionProperties(physical_device, nullptr, &extension_count, storage.data()));
 }
 
+// The count the driver reports from the count query sizes the loader's scratch list. Adding the room for
+// layer extensions to it in uint32_t arithmetic wraps for a count near UINT32_MAX, which sizes the
+// allocation down to a couple of entries while the fill call is still handed the unwrapped count as the
+// array capacity.
+TEST(EnumerateDeviceExtensionProperties, DriverOverreportsCountQuery) {
+    FrameworkEnvironment env{};
+    auto& driver_phys_dev = env.add_icd(TEST_ICD_PATH_VERSION_2).add_and_get_physical_device({});
+    driver_phys_dev.extensions = {Extension{"DriverDeviceExtA", 1}, Extension{"DriverDeviceExtB", 1}};
+    // UINT32_MAX - 18 wraps to 1 once the loader adds its 20 entries of headroom.
+    driver_phys_dev.over_reported_device_extension_count_on_count_query = UINT32_MAX - 18;
+
+    InstWrapper inst{env.vulkan_functions};
+    inst.CheckCreate();
+
+    VkPhysicalDevice physical_device = inst.GetPhysDev();
+
+    uint32_t extension_count = 0;
+    ASSERT_EQ(VK_ERROR_OUT_OF_HOST_MEMORY,
+              inst->vkEnumerateDeviceExtensionProperties(physical_device, nullptr, &extension_count, nullptr));
+}
+
 TEST(EnumerateDeviceExtensionProperties, NoDriverExtensionsImplicitLayerPresentWithLotsOfExtensions) {
     FrameworkEnvironment env{};
     env.add_icd(TEST_ICD_PATH_VERSION_2).add_physical_device({});

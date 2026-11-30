@@ -1102,7 +1102,18 @@ VKAPI_ATTR VkResult VKAPI_CALL terminator_EnumerateDeviceExtensionProperties(VkP
         goto out;
     }
     // Then allocate memory to store the physical device extension list + the extensions layers provide
-    // all_exts.count currently is the number of driver extensions
+    // all_exts.count currently is the number of driver extensions. Adding the room for the layer extensions to it
+    // wraps in the uint32_t it is stored in once the driver reports a count this close to UINT32_MAX, which sizes
+    // the allocation below down to a handful of entries while the fill call is still handed the unwrapped count as
+    // the capacity of the array.
+    if (all_exts.count > UINT32_MAX - 20) {
+        loader_log(icd_term->this_instance, VULKAN_LOADER_ERROR_BIT | VULKAN_LOADER_DRIVER_BIT, 0,
+                   "terminator_EnumerateDeviceExtensionProperties: ICD %s reported %u device extensions, which is more "
+                   "than can be stored",
+                   icd_term->scanned_icd->lib_name, all_exts.count);
+        res = VK_ERROR_OUT_OF_HOST_MEMORY;
+        goto out;
+    }
     all_exts.capacity = sizeof(VkExtensionProperties) * (all_exts.count + 20);
     all_exts.list = loader_instance_heap_calloc(icd_term->this_instance, all_exts.capacity, VK_SYSTEM_ALLOCATION_SCOPE_COMMAND);
     if (NULL == all_exts.list) {

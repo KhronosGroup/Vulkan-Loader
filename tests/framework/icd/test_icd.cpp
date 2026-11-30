@@ -719,6 +719,10 @@ VKAPI_ATTR VkResult VKAPI_CALL test_vkEnumerateDeviceExtensionProperties(VkPhysi
         return VK_SUCCESS;
     } else {  // instance extensions
         VkResult res = FillCountPtr(phys_dev.extensions, pPropertyCount, pProperties);
+        if (pProperties == nullptr && phys_dev.over_reported_device_extension_count_on_count_query != 0) {
+            *pPropertyCount = phys_dev.over_reported_device_extension_count_on_count_query;
+            return VK_SUCCESS;
+        }
         if (pProperties != nullptr && phys_dev.over_reported_device_extension_count != 0) {
             *pPropertyCount = phys_dev.over_reported_device_extension_count;
             return VK_SUCCESS;
