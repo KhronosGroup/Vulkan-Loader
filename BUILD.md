@@ -399,6 +399,10 @@ It is be straightforward to adapt this repository to other Linux distributions.
     sudo apt-get install git build-essential libx11-xcb-dev \
         libxkbcommon-dev libwayland-dev libxrandr-dev
 
+    # openSUSE
+    sudo zypper install git gcc gcc-c++ make libX11-devel libxcb-devel \
+        libxkbcommon-devel libXrandr-devel wayland-devel
+
 ### Linux Build
 
 The general approach is to run CMake to generate make files. Then either run
