@@ -1630,6 +1630,15 @@ manifest file:
         functions; otherwise this node is not required.
         The "entrypoint" node is an array of the names of all entry-points added
         by the supported extension.
+        Here, and in the "instance_extensions" node below, a "supported"
+        extension is one that the layer is prepared to forward to the driver
+        (or otherwise act on) when an application or another layer queries it
+        via `vkEnumerateDeviceExtensionProperties` or
+        `vkEnumerateInstanceExtensionProperties`. Listing an extension in these
+        nodes is what makes the loader report it as available while the layer is
+        active; extensions the layer does not recognize are not listed and are
+        therefore never reported by the layer. The list must be kept in sync
+        with the extensions the layer's own entry-points actually implement.
     </td>
     <td>None</td>
     <td>"layer"/"layers"</td>
@@ -1714,6 +1723,11 @@ manifest file:
         Each element of the array must have the nodes "name" and "spec_version"
         which correspond to `VkExtensionProperties` "extensionName" and
         "specVersion" respectively.
+        As with "device_extensions" above, a "supported" instance extension is
+        one that the layer forwards to the driver (or otherwise acts on) when an
+        application or another layer queries it via
+        `vkEnumerateInstanceExtensionProperties`. Only extensions listed here
+        are reported as available while the layer is active.
     </td>
     <td>None</td>
     <td>"layer"/"layers"</td>
