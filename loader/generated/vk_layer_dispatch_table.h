@@ -295,6 +295,9 @@ typedef struct VkLayerInstanceDispatchTable_ {
     // ---- VK_NV_optical_flow extension commands
     PFN_vkGetPhysicalDeviceOpticalFlowImageFormatsNV GetPhysicalDeviceOpticalFlowImageFormatsNV;
 
+    // ---- VK_EXT_cooperative_vector extension commands
+    PFN_vkGetPhysicalDeviceCooperativeVectorPropertiesEXT GetPhysicalDeviceCooperativeVectorPropertiesEXT;
+
     // ---- VK_NV_cooperative_vector extension commands
     PFN_vkGetPhysicalDeviceCooperativeVectorPropertiesNV GetPhysicalDeviceCooperativeVectorPropertiesNV;
 
@@ -1323,8 +1326,16 @@ typedef struct VkLayerDispatchTable_ {
     PFN_vkGetFramebufferTilePropertiesQCOM GetFramebufferTilePropertiesQCOM;
     PFN_vkGetDynamicRenderingTilePropertiesQCOM GetDynamicRenderingTilePropertiesQCOM;
 
+    // ---- VK_EXT_cooperative_vector extension commands
+    PFN_vkConvertCooperativeVectorMatrixEXT ConvertCooperativeVectorMatrixEXT;
+
     // ---- VK_NV_cooperative_vector extension commands
     PFN_vkConvertCooperativeVectorMatrixNV ConvertCooperativeVectorMatrixNV;
+
+    // ---- VK_EXT_cooperative_vector extension commands
+    PFN_vkCmdConvertCooperativeVectorMatrixEXT CmdConvertCooperativeVectorMatrixEXT;
+
+    // ---- VK_NV_cooperative_vector extension commands
     PFN_vkCmdConvertCooperativeVectorMatrixNV CmdConvertCooperativeVectorMatrixNV;
 
     // ---- VK_NV_low_latency2 extension commands

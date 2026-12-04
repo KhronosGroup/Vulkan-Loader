@@ -319,6 +319,9 @@ VKAPI_ATTR bool VKAPI_CALL loader_icd_init_entries(struct loader_instance* inst,
     // ---- VK_NV_optical_flow extension commands
     LOOKUP_GIPA(GetPhysicalDeviceOpticalFlowImageFormatsNV);
 
+    // ---- VK_EXT_cooperative_vector extension commands
+    LOOKUP_GIPA(GetPhysicalDeviceCooperativeVectorPropertiesEXT);
+
     // ---- VK_NV_cooperative_vector extension commands
     LOOKUP_GIPA(GetPhysicalDeviceCooperativeVectorPropertiesNV);
 
@@ -1364,8 +1367,16 @@ VKAPI_ATTR void VKAPI_CALL loader_init_device_extension_dispatch_table(struct lo
     table->GetFramebufferTilePropertiesQCOM = (PFN_vkGetFramebufferTilePropertiesQCOM)gdpa(dev, "vkGetFramebufferTilePropertiesQCOM");
     table->GetDynamicRenderingTilePropertiesQCOM = (PFN_vkGetDynamicRenderingTilePropertiesQCOM)gdpa(dev, "vkGetDynamicRenderingTilePropertiesQCOM");
 
+    // ---- VK_EXT_cooperative_vector extension commands
+    table->ConvertCooperativeVectorMatrixEXT = (PFN_vkConvertCooperativeVectorMatrixEXT)gdpa(dev, "vkConvertCooperativeVectorMatrixEXT");
+
     // ---- VK_NV_cooperative_vector extension commands
     table->ConvertCooperativeVectorMatrixNV = (PFN_vkConvertCooperativeVectorMatrixNV)gdpa(dev, "vkConvertCooperativeVectorMatrixNV");
+
+    // ---- VK_EXT_cooperative_vector extension commands
+    table->CmdConvertCooperativeVectorMatrixEXT = (PFN_vkCmdConvertCooperativeVectorMatrixEXT)gdpa(dev, "vkCmdConvertCooperativeVectorMatrixEXT");
+
+    // ---- VK_NV_cooperative_vector extension commands
     table->CmdConvertCooperativeVectorMatrixNV = (PFN_vkCmdConvertCooperativeVectorMatrixNV)gdpa(dev, "vkCmdConvertCooperativeVectorMatrixNV");
 
     // ---- VK_NV_low_latency2 extension commands
@@ -1752,6 +1763,9 @@ VKAPI_ATTR void VKAPI_CALL loader_init_instance_extension_dispatch_table(VkLayer
 
     // ---- VK_NV_optical_flow extension commands
     table->GetPhysicalDeviceOpticalFlowImageFormatsNV = (PFN_vkGetPhysicalDeviceOpticalFlowImageFormatsNV)gpa(inst, "vkGetPhysicalDeviceOpticalFlowImageFormatsNV");
+
+    // ---- VK_EXT_cooperative_vector extension commands
+    table->GetPhysicalDeviceCooperativeVectorPropertiesEXT = (PFN_vkGetPhysicalDeviceCooperativeVectorPropertiesEXT)gpa(inst, "vkGetPhysicalDeviceCooperativeVectorPropertiesEXT");
 
     // ---- VK_NV_cooperative_vector extension commands
     table->GetPhysicalDeviceCooperativeVectorPropertiesNV = (PFN_vkGetPhysicalDeviceCooperativeVectorPropertiesNV)gpa(inst, "vkGetPhysicalDeviceCooperativeVectorPropertiesNV");
@@ -4763,10 +4777,22 @@ VKAPI_ATTR void* VKAPI_CALL loader_lookup_device_dispatch_table(const VkLayerDis
             if (!strcmp(name, "GetDynamicRenderingTilePropertiesQCOM")) return (void *)table->GetDynamicRenderingTilePropertiesQCOM;
             break;
 
+        // ---- VK_EXT_cooperative_vector extension commands
+        case 0xb7572ec4u:
+            if (!strcmp(name, "ConvertCooperativeVectorMatrixEXT")) return (void *)table->ConvertCooperativeVectorMatrixEXT;
+            break;
+
         // ---- VK_NV_cooperative_vector extension commands
         case 0xfdc0d2b5u:
             if (!strcmp(name, "ConvertCooperativeVectorMatrixNV")) return (void *)table->ConvertCooperativeVectorMatrixNV;
             break;
+
+        // ---- VK_EXT_cooperative_vector extension commands
+        case 0xde46d762u:
+            if (!strcmp(name, "CmdConvertCooperativeVectorMatrixEXT")) return (void *)table->CmdConvertCooperativeVectorMatrixEXT;
+            break;
+
+        // ---- VK_NV_cooperative_vector extension commands
         case 0xa3bc320fu:
             if (!strcmp(name, "CmdConvertCooperativeVectorMatrixNV")) return (void *)table->CmdConvertCooperativeVectorMatrixNV;
             break;
@@ -5526,6 +5552,11 @@ VKAPI_ATTR void* VKAPI_CALL loader_lookup_instance_dispatch_table(const VkLayerI
         // ---- VK_NV_optical_flow extension commands
         case 0x8dc34c03u:
             if (!strcmp(name, "GetPhysicalDeviceOpticalFlowImageFormatsNV")) return (void *)table->GetPhysicalDeviceOpticalFlowImageFormatsNV;
+            break;
+
+        // ---- VK_EXT_cooperative_vector extension commands
+        case 0xe16d3b74u:
+            if (!strcmp(name, "GetPhysicalDeviceCooperativeVectorPropertiesEXT")) return (void *)table->GetPhysicalDeviceCooperativeVectorPropertiesEXT;
             break;
 
         // ---- VK_NV_cooperative_vector extension commands
@@ -10314,12 +10345,39 @@ VKAPI_ATTR VkResult VKAPI_CALL GetDynamicRenderingTilePropertiesQCOM(
 }
 
 
+// ---- VK_EXT_cooperative_vector extension trampoline/terminators
+
+VKAPI_ATTR VkResult VKAPI_CALL GetPhysicalDeviceCooperativeVectorPropertiesEXT(
+    VkPhysicalDevice                            physicalDevice,
+    uint32_t*                                   pPropertyCount,
+    VkCooperativeVectorPropertiesEXT*           pProperties) {
+    const VkLayerInstanceDispatchTable *disp;
+    VkPhysicalDevice unwrapped_phys_dev = loader_unwrap_physical_device(physicalDevice, "vkGetPhysicalDeviceCooperativeVectorPropertiesEXT");
+    disp = loader_get_instance_layer_dispatch(physicalDevice);
+    return disp->GetPhysicalDeviceCooperativeVectorPropertiesEXT(unwrapped_phys_dev, pPropertyCount, pProperties);
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL terminator_GetPhysicalDeviceCooperativeVectorPropertiesEXT(
+    VkPhysicalDevice                            physicalDevice,
+    uint32_t*                                   pPropertyCount,
+    VkCooperativeVectorPropertiesEXT*           pProperties) {
+    struct loader_physical_device_term *phys_dev_term = (struct loader_physical_device_term *)physicalDevice;
+    struct loader_icd_term *icd_term = phys_dev_term->this_icd_term;
+    if (NULL == icd_term->dispatch.GetPhysicalDeviceCooperativeVectorPropertiesEXT) {
+        loader_log(icd_term->this_instance, VULKAN_LOADER_FATAL_ERROR_BIT | VULKAN_LOADER_ERROR_BIT, 0,
+                   "ICD associated with VkPhysicalDevice does not support GetPhysicalDeviceCooperativeVectorPropertiesEXT");
+        abort(); /* Intentionally fail so user can correct issue. */
+    }
+    return icd_term->dispatch.GetPhysicalDeviceCooperativeVectorPropertiesEXT(phys_dev_term->phys_dev, pPropertyCount, pProperties);
+}
+
+
 // ---- VK_NV_cooperative_vector extension trampoline/terminators
 
 VKAPI_ATTR VkResult VKAPI_CALL GetPhysicalDeviceCooperativeVectorPropertiesNV(
     VkPhysicalDevice                            physicalDevice,
     uint32_t*                                   pPropertyCount,
-    VkCooperativeVectorPropertiesNV*            pProperties) {
+    VkCooperativeVectorPropertiesEXT*           pProperties) {
     const VkLayerInstanceDispatchTable *disp;
     VkPhysicalDevice unwrapped_phys_dev = loader_unwrap_physical_device(physicalDevice, "vkGetPhysicalDeviceCooperativeVectorPropertiesNV");
     disp = loader_get_instance_layer_dispatch(physicalDevice);
@@ -10329,7 +10387,7 @@ VKAPI_ATTR VkResult VKAPI_CALL GetPhysicalDeviceCooperativeVectorPropertiesNV(
 VKAPI_ATTR VkResult VKAPI_CALL terminator_GetPhysicalDeviceCooperativeVectorPropertiesNV(
     VkPhysicalDevice                            physicalDevice,
     uint32_t*                                   pPropertyCount,
-    VkCooperativeVectorPropertiesNV*            pProperties) {
+    VkCooperativeVectorPropertiesEXT*           pProperties) {
     struct loader_physical_device_term *phys_dev_term = (struct loader_physical_device_term *)physicalDevice;
     struct loader_icd_term *icd_term = phys_dev_term->this_icd_term;
     if (NULL == icd_term->dispatch.GetPhysicalDeviceCooperativeVectorPropertiesNV) {
@@ -10340,17 +10398,44 @@ VKAPI_ATTR VkResult VKAPI_CALL terminator_GetPhysicalDeviceCooperativeVectorProp
     return icd_term->dispatch.GetPhysicalDeviceCooperativeVectorPropertiesNV(phys_dev_term->phys_dev, pPropertyCount, pProperties);
 }
 
+
+// ---- VK_EXT_cooperative_vector extension trampoline/terminators
+
+VKAPI_ATTR VkResult VKAPI_CALL ConvertCooperativeVectorMatrixEXT(
+    VkDevice                                    device,
+    const VkConvertCooperativeVectorMatrixInfoEXT* pInfo) {
+    const VkLayerDispatchTable *disp = loader_validate_and_get_device_dispatch(device, "vkConvertCooperativeVectorMatrixEXT");
+    return disp->ConvertCooperativeVectorMatrixEXT(device, pInfo);
+}
+
+
+// ---- VK_NV_cooperative_vector extension trampoline/terminators
+
 VKAPI_ATTR VkResult VKAPI_CALL ConvertCooperativeVectorMatrixNV(
     VkDevice                                    device,
-    const VkConvertCooperativeVectorMatrixInfoNV* pInfo) {
+    const VkConvertCooperativeVectorMatrixInfoEXT* pInfo) {
     const VkLayerDispatchTable *disp = loader_validate_and_get_device_dispatch(device, "vkConvertCooperativeVectorMatrixNV");
     return disp->ConvertCooperativeVectorMatrixNV(device, pInfo);
 }
 
+
+// ---- VK_EXT_cooperative_vector extension trampoline/terminators
+
+VKAPI_ATTR void VKAPI_CALL CmdConvertCooperativeVectorMatrixEXT(
+    VkCommandBuffer                             commandBuffer,
+    uint32_t                                    infoCount,
+    const VkConvertCooperativeVectorMatrixInfoEXT* pInfos) {
+    const VkLayerDispatchTable *disp = loader_validate_and_get_command_buffer_dispatch(commandBuffer, "vkCmdConvertCooperativeVectorMatrixEXT");
+    disp->CmdConvertCooperativeVectorMatrixEXT(commandBuffer, infoCount, pInfos);
+}
+
+
+// ---- VK_NV_cooperative_vector extension trampoline/terminators
+
 VKAPI_ATTR void VKAPI_CALL CmdConvertCooperativeVectorMatrixNV(
     VkCommandBuffer                             commandBuffer,
     uint32_t                                    infoCount,
-    const VkConvertCooperativeVectorMatrixInfoNV* pInfos) {
+    const VkConvertCooperativeVectorMatrixInfoEXT* pInfos) {
     const VkLayerDispatchTable *disp = loader_validate_and_get_command_buffer_dispatch(commandBuffer, "vkCmdConvertCooperativeVectorMatrixNV");
     disp->CmdConvertCooperativeVectorMatrixNV(commandBuffer, infoCount, pInfos);
 }
@@ -14561,6 +14646,14 @@ bool extension_instance_gpa(struct loader_instance *ptr_instance, const char *na
             }
             break;
 
+        // ---- VK_EXT_cooperative_vector extension commands
+        case 0x03527cadu:
+            if (!strcmp("vkGetPhysicalDeviceCooperativeVectorPropertiesEXT", name)) {
+                *addr = (void *)GetPhysicalDeviceCooperativeVectorPropertiesEXT;
+                return true;
+            }
+            break;
+
         // ---- VK_NV_cooperative_vector extension commands
         case 0xb25f9422u:
             if (!strcmp("vkGetPhysicalDeviceCooperativeVectorPropertiesNV", name)) {
@@ -14568,12 +14661,32 @@ bool extension_instance_gpa(struct loader_instance *ptr_instance, const char *na
                 return true;
             }
             break;
+
+        // ---- VK_EXT_cooperative_vector extension commands
+        case 0x07b0de11u:
+            if (!strcmp("vkConvertCooperativeVectorMatrixEXT", name)) {
+                *addr = (void *)ConvertCooperativeVectorMatrixEXT;
+                return true;
+            }
+            break;
+
+        // ---- VK_NV_cooperative_vector extension commands
         case 0x7e5327eeu:
             if (!strcmp("vkConvertCooperativeVectorMatrixNV", name)) {
                 *addr = (void *)ConvertCooperativeVectorMatrixNV;
                 return true;
             }
             break;
+
+        // ---- VK_EXT_cooperative_vector extension commands
+        case 0x3390cf61u:
+            if (!strcmp("vkCmdConvertCooperativeVectorMatrixEXT", name)) {
+                *addr = (void *)CmdConvertCooperativeVectorMatrixEXT;
+                return true;
+            }
+            break;
+
+        // ---- VK_NV_cooperative_vector extension commands
         case 0xe7c4b1feu:
             if (!strcmp("vkCmdConvertCooperativeVectorMatrixNV", name)) {
                 *addr = (void *)CmdConvertCooperativeVectorMatrixNV;
@@ -15672,6 +15785,9 @@ const VkLayerInstanceDispatchTable instance_disp = {
 
     // ---- VK_NV_optical_flow extension commands
     .GetPhysicalDeviceOpticalFlowImageFormatsNV = terminator_GetPhysicalDeviceOpticalFlowImageFormatsNV,
+
+    // ---- VK_EXT_cooperative_vector extension commands
+    .GetPhysicalDeviceCooperativeVectorPropertiesEXT = terminator_GetPhysicalDeviceCooperativeVectorPropertiesEXT,
 
     // ---- VK_NV_cooperative_vector extension commands
     .GetPhysicalDeviceCooperativeVectorPropertiesNV = terminator_GetPhysicalDeviceCooperativeVectorPropertiesNV,
