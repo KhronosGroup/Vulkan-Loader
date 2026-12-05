@@ -158,10 +158,12 @@ LOADER_EXPORT VKAPI_ATTR VkResult VKAPI_CALL vkEnumerateInstanceExtensionPropert
                                                                                     VkExtensionProperties* pProperties) {
     LOADER_PLATFORM_THREAD_ONCE(&once_init, loader_initialize);
 
-    update_global_loader_settings();
+    VkResult res = update_global_loader_settings();
+    if (VK_ERROR_OUT_OF_HOST_MEMORY == res) {
+        return res;
+    }
 
     // We know we need to call at least the terminator
-    VkResult res = VK_SUCCESS;
     VkEnumerateInstanceExtensionPropertiesChain chain_tail = {
         .header =
             {
@@ -253,10 +255,12 @@ LOADER_EXPORT VKAPI_ATTR VkResult VKAPI_CALL vkEnumerateInstanceLayerProperties(
                                                                                 VkLayerProperties* pProperties) {
     LOADER_PLATFORM_THREAD_ONCE(&once_init, loader_initialize);
 
-    update_global_loader_settings();
+    VkResult res = update_global_loader_settings();
+    if (VK_ERROR_OUT_OF_HOST_MEMORY == res) {
+        return res;
+    }
 
     // We know we need to call at least the terminator
-    VkResult res = VK_SUCCESS;
     VkEnumerateInstanceLayerPropertiesChain chain_tail = {
         .header =
             {
@@ -348,7 +352,10 @@ out:
 LOADER_EXPORT VKAPI_ATTR VkResult VKAPI_CALL vkEnumerateInstanceVersion(uint32_t* pApiVersion) {
     LOADER_PLATFORM_THREAD_ONCE(&once_init, loader_initialize);
 
-    update_global_loader_settings();
+    VkResult res = update_global_loader_settings();
+    if (VK_ERROR_OUT_OF_HOST_MEMORY == res) {
+        return res;
+    }
 
     if (NULL == pApiVersion) {
         loader_log(NULL, VULKAN_LOADER_FATAL_ERROR_BIT | VULKAN_LOADER_ERROR_BIT | VULKAN_LOADER_VALIDATION_BIT, 0,
@@ -359,7 +366,6 @@ LOADER_EXPORT VKAPI_ATTR VkResult VKAPI_CALL vkEnumerateInstanceVersion(uint32_t
     }
 
     // We know we need to call at least the terminator
-    VkResult res = VK_SUCCESS;
     VkEnumerateInstanceVersionChain chain_tail = {
         .header =
             {

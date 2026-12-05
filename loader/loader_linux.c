@@ -293,8 +293,12 @@ VkResult linux_read_sorted_physical_devices(struct loader_instance* inst, uint32
                 loader_check_version_meets_required(LOADER_VERSION_1_1_0, loader_make_version(dev_props.apiVersion));
             if (!sorted_device_info[index].has_pci_bus_info) {
                 uint32_t ext_count = 0;
-                icd_term->dispatch.EnumerateDeviceExtensionProperties(sorted_device_info[index].physical_device, NULL, &ext_count,
-                                                                      NULL);
+                VkResult enum_props_res = icd_term->dispatch.EnumerateDeviceExtensionProperties(
+                    sorted_device_info[index].physical_device, NULL, &ext_count, NULL);
+                if (VK_ERROR_OUT_OF_HOST_MEMORY == enum_props_res) {
+                    res = enum_props_res;
+                    goto out;
+                }
                 if (ext_count > 0) {
                     if (NULL == ext_props || ext_props_alloc_count < ext_count) {
                         VkExtensionProperties* new_ext_props = loader_instance_heap_realloc(
@@ -308,8 +312,12 @@ VkResult linux_read_sorted_physical_devices(struct loader_instance* inst, uint32
                         ext_props_alloc_count = ext_count;
                     }
                     uint32_t allocated_count = ext_count;
-                    icd_term->dispatch.EnumerateDeviceExtensionProperties(sorted_device_info[index].physical_device, NULL,
-                                                                          &ext_count, ext_props);
+                    enum_props_res = icd_term->dispatch.EnumerateDeviceExtensionProperties(
+                        sorted_device_info[index].physical_device, NULL, &ext_count, ext_props);
+                    if (VK_ERROR_OUT_OF_HOST_MEMORY == enum_props_res) {
+                        res = enum_props_res;
+                        goto out;
+                    }
                     // The count returned by the second call sizes the array, but never read past what we actually allocated.
                     for (uint32_t ext = 0; ext < ext_count && ext < allocated_count; ++ext) {
                         if (!strcmp(ext_props[ext].extensionName, VK_EXT_PCI_BUS_INFO_EXTENSION_NAME)) {
@@ -408,8 +416,12 @@ VkResult linux_sort_physical_device_groups(struct loader_instance* inst, uint32_
                 loader_check_version_meets_required(LOADER_VERSION_1_1_0, loader_make_version(dev_props.apiVersion));
             if (!sorted_group_term[group].internal_device_info[gpu].has_pci_bus_info) {
                 uint32_t ext_count = 0;
-                icd_term->dispatch.EnumerateDeviceExtensionProperties(
+                VkResult enum_props_res = icd_term->dispatch.EnumerateDeviceExtensionProperties(
                     sorted_group_term[group].internal_device_info[gpu].physical_device, NULL, &ext_count, NULL);
+                if (VK_ERROR_OUT_OF_HOST_MEMORY == enum_props_res) {
+                    res = enum_props_res;
+                    goto out;
+                }
                 if (ext_count > 0) {
                     if (NULL == ext_props || ext_props_alloc_count < ext_count) {
                         VkExtensionProperties* new_ext_props = loader_instance_heap_realloc(
@@ -423,8 +435,12 @@ VkResult linux_sort_physical_device_groups(struct loader_instance* inst, uint32_
                         ext_props_alloc_count = ext_count;
                     }
                     uint32_t allocated_count = ext_count;
-                    icd_term->dispatch.EnumerateDeviceExtensionProperties(
+                    enum_props_res = icd_term->dispatch.EnumerateDeviceExtensionProperties(
                         sorted_group_term[group].internal_device_info[gpu].physical_device, NULL, &ext_count, ext_props);
+                    if (VK_ERROR_OUT_OF_HOST_MEMORY == enum_props_res) {
+                        res = enum_props_res;
+                        goto out;
+                    }
                     // The count returned by the second call sizes the array, but never read past what we actually allocated.
                     for (uint32_t ext = 0; ext < ext_count && ext < allocated_count; ++ext) {
                         if (!strcmp(ext_props[ext].extensionName, VK_EXT_PCI_BUS_INFO_EXTENSION_NAME)) {

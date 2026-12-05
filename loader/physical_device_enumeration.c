@@ -1266,7 +1266,10 @@ VKAPI_ATTR VkResult VKAPI_CALL terminator_EnumeratePhysicalDeviceGroups(
             }
 
             if (NULL == fpEnumeratePhysicalDeviceGroups) {
-                icd_term->dispatch.EnumeratePhysicalDevices(icd_term->instance, &count_this_time, NULL);
+                res = icd_term->dispatch.EnumeratePhysicalDevices(icd_term->instance, &count_this_time, NULL);
+                if (VK_ERROR_OUT_OF_HOST_MEMORY == res) {
+                    goto out;
+                }
 
                 // The driver can report more devices on this query than it did during the counting pass above. The local arrays
                 // were sized to total_count, so never let this ICD write past the space still reserved for it.
