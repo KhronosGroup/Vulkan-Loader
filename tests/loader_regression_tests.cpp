@@ -4091,7 +4091,7 @@ TEST(SortedPhysicalDevices, DeviceGroupsSortedExtensionQueryFails) {
                             0xAAA002);
     cur_icd.physical_device_groups.push_back({});
     cur_icd.physical_device_groups.back().use_physical_devices({0, 1});
-    cur_icd.set_enum_device_extension_properties_return_code(VK_ERROR_OUT_OF_HOST_MEMORY);
+    cur_icd.set_enum_device_extension_properties_return_code(VK_ERROR_UNKNOWN);
 
     InstWrapper inst(env.vulkan_functions);
     inst.create_info.set_api_version(VK_API_VERSION_1_1);
