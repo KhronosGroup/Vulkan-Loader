@@ -5583,6 +5583,41 @@ out:
     return res;
 }
 
+// Release the instance state that only the terminators create: the physical device and physical device group
+// bookkeeping and the unknown function name tables. terminator_DestroyInstance normally does this, but the
+// vkCreateInstance failure path has to tear the instance down on its own, because nothing calls DestroyInstance
+// back down the chain when a layer fails on the way out of vkCreateInstance. The counts and pointers are cleared
+// so a second call has nothing left to free.
+void loader_free_instance_enumerated_objects(struct loader_instance* ptr_instance) {
+    if (NULL != ptr_instance->phys_devs_term) {
+        const uint32_t stored_count = ptr_instance->phys_dev_count_term + ptr_instance->removed_phys_dev_count_term;
+        for (uint32_t i = 0; i < stored_count; i++) {
+            for (uint32_t j = i + 1; j < stored_count; j++) {
+                if (ptr_instance->phys_devs_term[i] == ptr_instance->phys_devs_term[j]) {
+                    ptr_instance->phys_devs_term[j] = NULL;
+                }
+            }
+        }
+        for (uint32_t i = 0; i < stored_count; i++) {
+            loader_instance_heap_free(ptr_instance, ptr_instance->phys_devs_term[i]);
+        }
+        loader_instance_heap_free(ptr_instance, (void*)ptr_instance->phys_devs_term);
+        ptr_instance->phys_devs_term = NULL;
+        ptr_instance->phys_dev_count_term = 0;
+        ptr_instance->removed_phys_dev_count_term = 0;
+    }
+    if (NULL != ptr_instance->phys_dev_groups_term) {
+        for (uint32_t i = 0; i < ptr_instance->phys_dev_group_count_term; i++) {
+            loader_instance_heap_free(ptr_instance, ptr_instance->phys_dev_groups_term[i]);
+        }
+        loader_instance_heap_free(ptr_instance, (void*)ptr_instance->phys_dev_groups_term);
+        ptr_instance->phys_dev_groups_term = NULL;
+        ptr_instance->phys_dev_group_count_term = 0;
+    }
+    loader_free_dev_ext_table(ptr_instance);
+    loader_free_phys_dev_ext_table(ptr_instance);
+}
+
 VKAPI_ATTR void VKAPI_CALL terminator_DestroyInstance(VkInstance instance, const VkAllocationCallbacks* pAllocator) {
     struct loader_instance* ptr_instance = loader_get_instance(instance);
     if (NULL == ptr_instance) {
@@ -5620,28 +5655,7 @@ VKAPI_ATTR void VKAPI_CALL terminator_DestroyInstance(VkInstance instance, const
 
     loader_clear_scanned_icd_list(ptr_instance, &ptr_instance->icd_tramp_list);
     loader_destroy_generic_list(ptr_instance, (struct loader_generic_list*)&ptr_instance->ext_list);
-    if (NULL != ptr_instance->phys_devs_term) {
-        const uint32_t stored_count = ptr_instance->phys_dev_count_term + ptr_instance->removed_phys_dev_count_term;
-        for (uint32_t i = 0; i < stored_count; i++) {
-            for (uint32_t j = i + 1; j < stored_count; j++) {
-                if (ptr_instance->phys_devs_term[i] == ptr_instance->phys_devs_term[j]) {
-                    ptr_instance->phys_devs_term[j] = NULL;
-                }
-            }
-        }
-        for (uint32_t i = 0; i < stored_count; i++) {
-            loader_instance_heap_free(ptr_instance, ptr_instance->phys_devs_term[i]);
-        }
-        loader_instance_heap_free(ptr_instance, (void*)ptr_instance->phys_devs_term);
-    }
-    if (NULL != ptr_instance->phys_dev_groups_term) {
-        for (uint32_t i = 0; i < ptr_instance->phys_dev_group_count_term; i++) {
-            loader_instance_heap_free(ptr_instance, ptr_instance->phys_dev_groups_term[i]);
-        }
-        loader_instance_heap_free(ptr_instance, (void*)ptr_instance->phys_dev_groups_term);
-    }
-    loader_free_dev_ext_table(ptr_instance);
-    loader_free_phys_dev_ext_table(ptr_instance);
+    loader_free_instance_enumerated_objects(ptr_instance);
 
     free_string_list(ptr_instance, &ptr_instance->enabled_layer_names);
 }

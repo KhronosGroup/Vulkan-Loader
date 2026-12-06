@@ -224,6 +224,7 @@ VkResult loader_icd_scan(const struct loader_instance* inst, struct loader_icd_t
 void loader_icd_close_objects(struct loader_instance* ptr_inst, struct loader_icd_term* icd_term);
 void loader_icd_destroy(struct loader_instance* ptr_inst, struct loader_icd_term* icd_term,
                         const VkAllocationCallbacks* pAllocator);
+void loader_free_instance_enumerated_objects(struct loader_instance* ptr_instance);
 VkResult loader_scan_for_layers(struct loader_instance* inst, struct loader_layer_list* instance_layers,
                                 const struct loader_envvar_all_filters* layer_filters);
 VkResult loader_scan_for_implicit_layers(struct loader_instance* inst, struct loader_layer_list* instance_layers,

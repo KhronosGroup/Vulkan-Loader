@@ -792,6 +792,12 @@ out:
             loader_delete_layer_list_and_properties(ptr_instance, &ptr_instance->instance_layer_list);
             loader_destroy_generic_list(ptr_instance, (struct loader_generic_list*)&ptr_instance->ext_list);
 
+            // Release what the terminators put on the instance before the drivers go away, since the physical
+            // device objects point back at the icd_terms freed below. A layer which enumerated physical devices
+            // or queried an unknown function inside vkCreateInstance and then failed leaves this behind, and
+            // terminator_DestroyInstance, which owns it, is never reached on this path.
+            loader_free_instance_enumerated_objects(ptr_instance);
+
             // Free any icd_terms that were created.
             // If an OOM occurs from a layer, terminator_CreateInstance won't be reached where this kind of
             // cleanup normally occurs
