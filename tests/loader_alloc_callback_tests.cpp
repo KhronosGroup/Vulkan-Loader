@@ -429,6 +429,43 @@ TEST(Allocation, DeviceButNotInstance) {
     ASSERT_TRUE(tracker.empty());
 }
 
+// A layer's vkCreateInstance can call down the chain, use the instance it gets back, and only then fail. Nothing
+// calls DestroyInstance back down the chain on that path, so vkCreateInstance unwinds the instance itself. The
+// physical device bookkeeping that terminator_EnumeratePhysicalDevices leaves on the loader_instance was not part
+// of that unwind, so every attempt lost the array plus one loader_physical_device_term per device.
+TEST(Allocation, CreateInstanceLayerFailsAfterEnumeratingPhysicalDevices) {
+    FrameworkEnvironment env{FrameworkSettings{}.set_log_filter("error,warn")};
+    env.add_icd(TEST_ICD_PATH_VERSION_2).add_physical_device("physical_device_0").add_physical_device("physical_device_1");
+
+    const char* layer_name = "VK_LAYER_TestLayer";
+    env.add_explicit_layer(
+        {}, ManifestLayer{}.add_layer(
+                ManifestLayer::LayerDescription{}.set_name(layer_name).set_lib_path(TEST_LAYER_PATH_EXPORT_VERSION_2)));
+
+    env.get_test_layer().set_create_instance_callback([](TestLayer& layer) -> VkResult {
+        uint32_t phys_dev_count = 0;
+        VkResult res = layer.instance_dispatch_table.EnumeratePhysicalDevices(layer.instance_handle, &phys_dev_count, nullptr);
+        if (res != VK_SUCCESS) {
+            return res;
+        }
+        std::vector<VkPhysicalDevice> phys_devs{phys_dev_count, VK_NULL_HANDLE};
+        res = layer.instance_dispatch_table.EnumeratePhysicalDevices(layer.instance_handle, &phys_dev_count, phys_devs.data());
+        if (res != VK_SUCCESS) {
+            return res;
+        }
+        // Fail with the loader's physical device objects already built up below this layer.
+        return VK_ERROR_INITIALIZATION_FAILED;
+    });
+
+    MemoryTracker tracker{};
+    {
+        InstWrapper inst{env.vulkan_functions, tracker.get()};
+        inst.create_info.add_layer(layer_name);
+        ASSERT_NO_FATAL_FAILURE(inst.CheckCreate(VK_ERROR_INITIALIZATION_FAILED));
+    }
+    ASSERT_TRUE(tracker.empty());
+}
+
 // Test failure during vkCreateInstance to make sure we don't leak memory if
 // one of the out-of-memory conditions trigger.
 TEST(Allocation, CreateInstanceIntentionalAllocFail) {
