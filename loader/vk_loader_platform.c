@@ -237,6 +237,7 @@ void loader_platform_thread_create_mutex(loader_platform_thread_mutex* pMutex) {
     pthread_mutexattr_init(&attr);
     pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
     pthread_mutex_init(pMutex, &attr);
+    pthread_mutexattr_destroy(&attr);
 }
 void loader_platform_thread_lock_mutex(loader_platform_thread_mutex* pMutex) { pthread_mutex_lock(pMutex); }
 void loader_platform_thread_unlock_mutex(loader_platform_thread_mutex* pMutex) { pthread_mutex_unlock(pMutex); }
