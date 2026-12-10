@@ -314,6 +314,10 @@ VKAPI_ATTR bool VKAPI_CALL loader_icd_init_entries(struct loader_instance* inst,
     LOOKUP_GIPA(GetPhysicalDeviceScreenPresentationSupportQNX);
 #endif // VK_USE_PLATFORM_SCREEN_QNX
 
+    // ---- VK_NV_application_driver_state extension commands
+    LOOKUP_GIPA(GetApplicationDriverStateDataNV);
+    LOOKUP_GIPA(RestoreApplicationDriverStateNV);
+
     // ---- VK_ARM_tensors extension commands
     LOOKUP_GIPA(GetPhysicalDeviceExternalTensorPropertiesARM);
 
@@ -1758,6 +1762,10 @@ VKAPI_ATTR void VKAPI_CALL loader_init_instance_extension_dispatch_table(VkLayer
 #if defined(VK_USE_PLATFORM_SCREEN_QNX)
     table->GetPhysicalDeviceScreenPresentationSupportQNX = (PFN_vkGetPhysicalDeviceScreenPresentationSupportQNX)gpa(inst, "vkGetPhysicalDeviceScreenPresentationSupportQNX");
 #endif // VK_USE_PLATFORM_SCREEN_QNX
+
+    // ---- VK_NV_application_driver_state extension commands
+    table->GetApplicationDriverStateDataNV = (PFN_vkGetApplicationDriverStateDataNV)gpa(inst, "vkGetApplicationDriverStateDataNV");
+    table->RestoreApplicationDriverStateNV = (PFN_vkRestoreApplicationDriverStateNV)gpa(inst, "vkRestoreApplicationDriverStateNV");
 
     // ---- VK_ARM_tensors extension commands
     table->GetPhysicalDeviceExternalTensorPropertiesARM = (PFN_vkGetPhysicalDeviceExternalTensorPropertiesARM)gpa(inst, "vkGetPhysicalDeviceExternalTensorPropertiesARM");
@@ -5544,6 +5552,14 @@ VKAPI_ATTR void* VKAPI_CALL loader_lookup_instance_dispatch_table(const VkLayerI
             if (!strcmp(name, "GetPhysicalDeviceScreenPresentationSupportQNX")) return (void *)table->GetPhysicalDeviceScreenPresentationSupportQNX;
             break;
 #endif // VK_USE_PLATFORM_SCREEN_QNX
+
+        // ---- VK_NV_application_driver_state extension commands
+        case 0xc97e405au:
+            if (!strcmp(name, "GetApplicationDriverStateDataNV")) return (void *)table->GetApplicationDriverStateDataNV;
+            break;
+        case 0x3fc16e00u:
+            if (!strcmp(name, "RestoreApplicationDriverStateNV")) return (void *)table->RestoreApplicationDriverStateNV;
+            break;
 
         // ---- VK_ARM_tensors extension commands
         case 0xa2eb3b67u:
@@ -9820,6 +9836,55 @@ VKAPI_ATTR VkDeviceAddress VKAPI_CALL GetPipelineIndirectDeviceAddressNV(
     const VkPipelineIndirectDeviceAddressInfoNV* pInfo) {
     const VkLayerDispatchTable *disp = loader_validate_and_get_device_dispatch(device, "vkGetPipelineIndirectDeviceAddressNV");
     return disp->GetPipelineIndirectDeviceAddressNV(device, pInfo);
+}
+
+
+// ---- VK_NV_application_driver_state extension trampoline/terminators
+
+VKAPI_ATTR VkResult VKAPI_CALL GetApplicationDriverStateDataNV(
+    VkPhysicalDevice                            physicalDevice,
+    size_t*                                     pDataSize,
+    void*                                       pData) {
+    const VkLayerInstanceDispatchTable *disp;
+    VkPhysicalDevice unwrapped_phys_dev = loader_unwrap_physical_device(physicalDevice, "vkGetApplicationDriverStateDataNV");
+    disp = loader_get_instance_layer_dispatch(physicalDevice);
+    return disp->GetApplicationDriverStateDataNV(unwrapped_phys_dev, pDataSize, pData);
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL terminator_GetApplicationDriverStateDataNV(
+    VkPhysicalDevice                            physicalDevice,
+    size_t*                                     pDataSize,
+    void*                                       pData) {
+    struct loader_physical_device_term *phys_dev_term = (struct loader_physical_device_term *)physicalDevice;
+    struct loader_icd_term *icd_term = phys_dev_term->this_icd_term;
+    if (NULL == icd_term->dispatch.GetApplicationDriverStateDataNV) {
+        loader_log(icd_term->this_instance, VULKAN_LOADER_ERROR_BIT, 0,
+                   "ICD associated with VkPhysicalDevice does not support GetApplicationDriverStateDataNV");
+        return VK_ERROR_EXTENSION_NOT_PRESENT;
+    }
+    return icd_term->dispatch.GetApplicationDriverStateDataNV(phys_dev_term->phys_dev, pDataSize, pData);
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL RestoreApplicationDriverStateNV(
+    VkPhysicalDevice                            physicalDevice,
+    const VkApplicationDriverStateRestoreInfoNV* pRestoreInfo) {
+    const VkLayerInstanceDispatchTable *disp;
+    VkPhysicalDevice unwrapped_phys_dev = loader_unwrap_physical_device(physicalDevice, "vkRestoreApplicationDriverStateNV");
+    disp = loader_get_instance_layer_dispatch(physicalDevice);
+    return disp->RestoreApplicationDriverStateNV(unwrapped_phys_dev, pRestoreInfo);
+}
+
+VKAPI_ATTR VkResult VKAPI_CALL terminator_RestoreApplicationDriverStateNV(
+    VkPhysicalDevice                            physicalDevice,
+    const VkApplicationDriverStateRestoreInfoNV* pRestoreInfo) {
+    struct loader_physical_device_term *phys_dev_term = (struct loader_physical_device_term *)physicalDevice;
+    struct loader_icd_term *icd_term = phys_dev_term->this_icd_term;
+    if (NULL == icd_term->dispatch.RestoreApplicationDriverStateNV) {
+        loader_log(icd_term->this_instance, VULKAN_LOADER_ERROR_BIT, 0,
+                   "ICD associated with VkPhysicalDevice does not support RestoreApplicationDriverStateNV");
+        return VK_ERROR_EXTENSION_NOT_PRESENT;
+    }
+    return icd_term->dispatch.RestoreApplicationDriverStateNV(phys_dev_term->phys_dev, pRestoreInfo);
 }
 
 
@@ -14273,6 +14338,24 @@ bool extension_instance_gpa(struct loader_instance *ptr_instance, const char *na
             }
             break;
 
+        // ---- VK_NV_application_driver_state extension commands
+        case 0x9f4190dbu:
+            if (!strcmp("vkGetApplicationDriverStateDataNV", name)) {
+                *addr = (ptr_instance->enabled_extensions.nv_application_driver_state == 1)
+                             ? (void *)GetApplicationDriverStateDataNV
+                             : NULL;
+                return true;
+            }
+            break;
+        case 0x635aaa59u:
+            if (!strcmp("vkRestoreApplicationDriverStateNV", name)) {
+                *addr = (ptr_instance->enabled_extensions.nv_application_driver_state == 1)
+                             ? (void *)RestoreApplicationDriverStateNV
+                             : NULL;
+                return true;
+            }
+            break;
+
         // ---- VK_OHOS_external_memory extension commands
 #if defined(VK_USE_PLATFORM_OHOS)
         case 0x021dab57u:
@@ -15415,6 +15498,9 @@ void fill_out_enabled_instance_extensions(uint32_t extension_count, const char *
         else if (0 == strcmp(extension_list[i], VK_QNX_SCREEN_SURFACE_EXTENSION_NAME)) { enables->qnx_screen_surface = 1; }
 #endif // VK_USE_PLATFORM_SCREEN_QNX
 
+    // ---- VK_NV_application_driver_state extension commands
+        else if (0 == strcmp(extension_list[i], VK_NV_APPLICATION_DRIVER_STATE_EXTENSION_NAME)) { enables->nv_application_driver_state = 1; }
+
     // ---- VK_GOOGLE_surfaceless_query extension commands
         else if (0 == strcmp(extension_list[i], VK_GOOGLE_SURFACELESS_QUERY_EXTENSION_NAME)) { enables->google_surfaceless_query = 1; }
 
@@ -15781,6 +15867,10 @@ const VkLayerInstanceDispatchTable instance_disp = {
     .GetPhysicalDeviceScreenPresentationSupportQNX = terminator_GetPhysicalDeviceScreenPresentationSupportQNX,
 #endif // VK_USE_PLATFORM_SCREEN_QNX
 
+    // ---- VK_NV_application_driver_state extension commands
+    .GetApplicationDriverStateDataNV = terminator_GetApplicationDriverStateDataNV,
+    .RestoreApplicationDriverStateNV = terminator_RestoreApplicationDriverStateNV,
+
     // ---- VK_ARM_tensors extension commands
     .GetPhysicalDeviceExternalTensorPropertiesARM = terminator_GetPhysicalDeviceExternalTensorPropertiesARM,
 
@@ -15902,6 +15992,7 @@ const char *const LOADER_INSTANCE_EXTENSIONS[] = {
 #if defined(VK_USE_PLATFORM_SCREEN_QNX)
                                                   VK_QNX_SCREEN_SURFACE_EXTENSION_NAME,
 #endif // VK_USE_PLATFORM_SCREEN_QNX
+                                                  VK_NV_APPLICATION_DRIVER_STATE_EXTENSION_NAME,
                                                   VK_GOOGLE_SURFACELESS_QUERY_EXTENSION_NAME,
                                                   VK_LUNARG_DIRECT_DRIVER_LOADING_EXTENSION_NAME,
                                                   VK_EXT_LAYER_SETTINGS_EXTENSION_NAME,

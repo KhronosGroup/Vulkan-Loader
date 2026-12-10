@@ -289,6 +289,10 @@ typedef struct VkLayerInstanceDispatchTable_ {
     PFN_vkGetPhysicalDeviceScreenPresentationSupportQNX GetPhysicalDeviceScreenPresentationSupportQNX;
 #endif // VK_USE_PLATFORM_SCREEN_QNX
 
+    // ---- VK_NV_application_driver_state extension commands
+    PFN_vkGetApplicationDriverStateDataNV GetApplicationDriverStateDataNV;
+    PFN_vkRestoreApplicationDriverStateNV RestoreApplicationDriverStateNV;
+
     // ---- VK_ARM_tensors extension commands
     PFN_vkGetPhysicalDeviceExternalTensorPropertiesARM GetPhysicalDeviceExternalTensorPropertiesARM;
 

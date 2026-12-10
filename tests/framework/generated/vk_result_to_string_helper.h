@@ -123,6 +123,8 @@ inline std::ostream& operator<<(std::ostream& os, const VkResult& result) {
             return os << "VK_ERROR_INVALID_VIDEO_STD_PARAMETERS_KHR";
         case (VK_ERROR_COMPRESSION_EXHAUSTED_EXT):
             return os << "VK_ERROR_COMPRESSION_EXHAUSTED_EXT";
+        case (VK_ERROR_INCOMPATIBLE_APPLICATION_DRIVER_STATE_NV):
+            return os << "VK_ERROR_INCOMPATIBLE_APPLICATION_DRIVER_STATE_NV";
         case (VK_INCOMPATIBLE_SHADER_BINARY_EXT):
             return os << "VK_INCOMPATIBLE_SHADER_BINARY_EXT";
         case (VK_PIPELINE_BINARY_MISSING_KHR):

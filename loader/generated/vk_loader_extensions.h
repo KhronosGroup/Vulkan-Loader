@@ -482,6 +482,10 @@ struct loader_icd_term_dispatch {
     PFN_vkGetPhysicalDeviceScreenPresentationSupportQNX GetPhysicalDeviceScreenPresentationSupportQNX;
 #endif // VK_USE_PLATFORM_SCREEN_QNX
 
+    // ---- VK_NV_application_driver_state extension commands
+    PFN_vkGetApplicationDriverStateDataNV GetApplicationDriverStateDataNV;
+    PFN_vkRestoreApplicationDriverStateNV RestoreApplicationDriverStateNV;
+
     // ---- VK_ARM_tensors extension commands
     PFN_vkGetPhysicalDeviceExternalTensorPropertiesARM GetPhysicalDeviceExternalTensorPropertiesARM;
 
@@ -599,6 +603,7 @@ struct loader_instance_extension_enable_list {
 #if defined(VK_USE_PLATFORM_SCREEN_QNX)
     uint8_t qnx_screen_surface;
 #endif // defined(VK_USE_PLATFORM_SCREEN_QNX)
+    uint8_t nv_application_driver_state;
     uint8_t google_surfaceless_query;
     uint8_t lunarg_direct_driver_loading;
     uint8_t ext_layer_settings;
