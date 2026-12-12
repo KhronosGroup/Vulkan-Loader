@@ -647,6 +647,55 @@ TEST(SettingsFile, InvalidSettingsFile) {
     }
 }
 
+// Only the "settings" object itself may configure the loader. Top level keys which happen to follow it in the file are
+// separate members of the root object, not additional settings objects.
+TEST(SettingsFile, TopLevelKeyAfterSettingsIsNotASettingsObject) {
+    FrameworkEnvironment env{};
+    env.add_icd(TEST_ICD_PATH_VERSION_2).add_physical_device({});
+    const char* explicit_layer_name = "VK_LAYER_TestLayer";
+    env.add_explicit_layer(
+        {}, ManifestLayer{}.add_layer(
+                ManifestLayer::LayerDescription{}.set_name(explicit_layer_name).set_lib_path(TEST_LAYER_PATH_EXPORT_VERSION_2)));
+    std::string layer_path = env.get_shimmed_layer_manifest_path(0).string();
+
+    auto write_layer_configuration = [&layer_path, explicit_layer_name](JsonWriter& writer, const char* control) {
+        writer.StartKeyedArray("layers");
+        writer.StartObject();
+        writer.AddKeyedString("name", explicit_layer_name);
+        writer.AddKeyedString("path", layer_path);
+        writer.AddKeyedString("control", control);
+        writer.AddKeyedBool("treat_as_implicit_manifest", false);
+        writer.EndObject();
+        writer.EndArray();
+    };
+
+    JsonWriter writer{};
+    writer.StartObject();
+    writer.AddKeyedString("file_format_version", "1.0.0");
+    writer.StartKeyedObject("settings");
+    write_layer_configuration(writer, "on");
+    writer.EndObject();
+    // Not a settings object - it must be ignored even though it carries an app key for the running executable.
+    writer.StartKeyedObject("not_a_settings_object");
+    writer.StartKeyedArray("app_keys");
+    writer.AddString(test_platform_executable_path());
+    writer.EndArray();
+    write_layer_configuration(writer, "off");
+    writer.EndObject();
+    writer.EndObject();
+    env.write_settings_file(writer.output, true);
+
+    auto layer_props = env.GetLayerProperties(1);
+    EXPECT_TRUE(string_eq(layer_props.at(0).layerName, explicit_layer_name));
+
+    InstWrapper inst{env.vulkan_functions};
+    FillDebugUtilsCreateDetails(inst.create_info, env.debug_log);
+    inst.CheckCreate();
+    ASSERT_TRUE(env.debug_log.find(get_settings_location_log_message(env)));
+    auto layers = inst.GetActiveLayers(inst.GetPhysDev(), 1);
+    EXPECT_TRUE(string_eq(layers.at(0).layerName, explicit_layer_name));
+}
+
 // Unknown layers are put in the correct location
 TEST(SettingsFile, UnknownLayersInRightPlace) {
     FrameworkEnvironment env{};

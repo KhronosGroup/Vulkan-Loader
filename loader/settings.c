@@ -735,13 +735,20 @@ VkResult get_loader_settings(const struct loader_instance* inst, loader_settings
     // Because the file may contain either a "settings_array" or a single "settings" object, we need to create a cJSON so that we
     // can iterate on both cases with common code
     cJSON settings_iter_parent = {0};
+    // Shallow copy of the single "settings" object, used as the sole element to iterate over. The copy exists so that its
+    // sibling link can be cleared without touching the parsed document, which loader_cJSON_Delete still walks.
+    cJSON single_settings_copy = {0};
 
     cJSON* settings_array = loader_cJSON_GetObjectItem(json, "settings_array");
     cJSON* single_settings_object = loader_cJSON_GetObjectItem(json, "settings");
     if (NULL != settings_array) {
         memcpy(&settings_iter_parent, settings_array, sizeof(cJSON));
     } else if (NULL != single_settings_object) {
-        settings_iter_parent.child = single_settings_object;
+        // The sibling of "settings" is the next top level key of the file, not another settings object, so iteration has to
+        // stop after this one element.
+        memcpy(&single_settings_copy, single_settings_object, sizeof(cJSON));
+        single_settings_copy.next = NULL;
+        settings_iter_parent.child = &single_settings_copy;
     } else {
         loader_log(inst, VULKAN_LOADER_DEBUG_BIT, 0,
                    "Loader settings file from %s missing required settings objects: Either one of the \"settings\" or "
