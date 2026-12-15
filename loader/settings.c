@@ -346,12 +346,20 @@ VkResult parse_device_configuration(const struct loader_instance* inst, cJSON* d
     }
 
     cJSON* driverVersion_json = loader_cJSON_GetObjectItem(device_configuration_json, "driverVersion");
-    // Read the number through valuedouble - valueint saturates at INT_MAX, which real driverVersion values exceed
-    if (NULL == driverVersion_json || driverVersion_json->type != cJSON_Number || driverVersion_json->valuedouble < 0 ||
-        driverVersion_json->valuedouble > (double)UINT32_MAX) {
+    if (NULL == driverVersion_json || driverVersion_json->type != cJSON_Number) {
         return VK_ERROR_INITIALIZATION_FAILED;
     }
-    device_configuration->driverVersion = (uint32_t)driverVersion_json->valuedouble;
+    // VkConfig 1.4.363 and before writes the driver version as a 32 bit signed integer, so values greater than INT32_MAX wrap
+    // around and become negative. This used to work due to happenstance, but we want to preserve the behavior for the time being.
+    // If the driver version is negative (but not too negative), perform a roundtrip so that the 32 bit unsigned value is acquired.
+    // Else, make sure the driver version fits within an unsigned 32 bit int.
+    if (driverVersion_json->valuedouble >= (double)INT32_MIN && driverVersion_json->valuedouble < 0) {
+        device_configuration->driverVersion = (uint32_t)driverVersion_json->valueint;
+    } else if (driverVersion_json->valuedouble >= 0 && driverVersion_json->valuedouble <= (double)UINT32_MAX) {
+        device_configuration->driverVersion = (uint32_t)driverVersion_json->valuedouble;
+    } else {
+        return VK_ERROR_INITIALIZATION_FAILED;
+    }
 
     VkResult deviceNameRes = loader_parse_json_string_to_existing_str(
         device_configuration_json, "deviceName", VK_MAX_PHYSICAL_DEVICE_NAME_SIZE, device_configuration->deviceName);
