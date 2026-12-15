@@ -526,6 +526,9 @@ VkResult windows_get_registry_files(const struct loader_instance* inst, wchar_t*
 
                                 DXGI_ADAPTER_DESC1 description;
                                 hres = adapter->lpVtbl->GetDesc1(adapter, &description);
+                                // EnumAdapters1 hands back a reference the loader owns, and description is a copy, so
+                                // release it here to cover every path out of the rest of this loop body.
+                                adapter->lpVtbl->Release(adapter);
                                 if (hres != S_OK) {
                                     loader_log(
                                         inst, VULKAN_LOADER_INFO_BIT | log_target_flag, 0,
@@ -982,6 +985,7 @@ VkResult windows_read_sorted_physical_devices(struct loader_instance* inst, uint
         hres = adapter->lpVtbl->GetDesc1(adapter, &description);
         if (hres != S_OK) {
             loader_log(inst, VULKAN_LOADER_WARN_BIT, 0, "Failed to get adapter LUID index %u. This adapter will not be sorted", i);
+            adapter->lpVtbl->Release(adapter);
             continue;
         }
 
@@ -1020,11 +1024,12 @@ VkResult windows_read_sorted_physical_devices(struct loader_instance* inst, uint
         adapter->lpVtbl->Release(adapter);
     }
 
-    dxgi_factory->lpVtbl->Release(dxgi_factory);
-
     sort_physical_devices_with_same_luid(inst, *icd_phys_devs_array_count, *icd_phys_devs_array);
 
 out:
+    if (NULL != dxgi_factory) {
+        dxgi_factory->lpVtbl->Release(dxgi_factory);
+    }
     if (*icd_phys_devs_array_count == 0 && *icd_phys_devs_array != NULL) {
         loader_instance_heap_free(inst, *icd_phys_devs_array);
         *icd_phys_devs_array = NULL;

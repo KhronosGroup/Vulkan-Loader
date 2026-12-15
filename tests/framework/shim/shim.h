@@ -194,6 +194,11 @@ struct PlatformShim {
 
     std::unordered_map<uint32_t, DXGIAdapter> dxgi_adapters;
 
+    // DXGI objects handed to the loader that it has not released yet. EnumAdapters1,
+    // EnumAdapterByGpuPreference and CreateDXGIFactory1 all return an owning reference.
+    int32_t dxgi_adapter_refs = 0;
+    int32_t dxgi_factory_refs = 0;
+
     std::vector<D3DKMT_Adapter> d3dkmt_adapters;
 
     // TODO:
