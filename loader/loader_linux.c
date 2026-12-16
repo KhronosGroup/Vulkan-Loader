@@ -78,12 +78,10 @@ int32_t compare_devices(const void* a, const void* b) {
     struct LinuxSortedDeviceInfo* left = (struct LinuxSortedDeviceInfo*)a;
     struct LinuxSortedDeviceInfo* right = (struct LinuxSortedDeviceInfo*)b;
 
-    // Default device always gets priority
-    if (left->default_device) {
-        return -1;
-    }
-    if (right->default_device) {
-        return 1;
+    // Default device always gets priority. Test both sides before returning: if only the left is checked, two entries which
+    // are both the default each compare as less than the other, which breaks the ordering qsort requires.
+    if (left->default_device != right->default_device) {
+        return left->default_device ? -1 : 1;
     }
 
     // Order by device type next
@@ -158,12 +156,10 @@ int32_t compare_device_groups(const void* a, const void* b) {
     struct LinuxSortedDeviceInfo* left = &grp_a->internal_device_info[0];
     struct LinuxSortedDeviceInfo* right = &grp_b->internal_device_info[0];
 
-    // Default device always gets priority
-    if (left->default_device) {
-        return -1;
-    }
-    if (right->default_device) {
-        return 1;
+    // Default device always gets priority. Test both sides before returning: if only the left is checked, two entries which
+    // are both the default each compare as less than the other, which breaks the ordering qsort requires.
+    if (left->default_device != right->default_device) {
+        return left->default_device ? -1 : 1;
     }
 
     // Order by device type next
