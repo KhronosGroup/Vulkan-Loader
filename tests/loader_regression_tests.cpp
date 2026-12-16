@@ -4071,6 +4071,53 @@ TEST(SortedPhysicalDevices, DeviceGroupsSortedEnabled) {
     }
 }
 
+// VK_LOADER_DEVICE_SELECT names a vendor and device ID, not one device, so on a machine with several identical GPUs every
+// group holding one of them is marked as the default. compare_device_groups still has to order those groups consistently.
+TEST(SortedPhysicalDevices, DeviceGroupsWithSeveralDevicesMatchingDeviceSelect) {
+    FrameworkEnvironment env{};
+
+    // Four identical GPUs, one per driver, each reported as its own group. The loader walks its drivers in reverse scan
+    // order, so numbering the PCI buses with the driver index means the groups arrive in descending bus order and the
+    // sorted order has to differ from the order they came in.
+    const uint32_t vendor_id = 0x10de;
+    const uint32_t device_id = 0x2684;
+    const uint32_t expected_groups = 4;
+    for (uint32_t i = 0; i < expected_groups; ++i) {
+        env.add_icd(TEST_ICD_PATH_VERSION_2, {}, ManifestICD{}.set_api_version(VK_API_VERSION_1_1));
+        auto& cur_icd = env.get_test_icd(i);
+        cur_icd.set_icd_api_version(VK_API_VERSION_1_1);
+        auto& cur_dev = cur_icd.add_and_get_physical_device({"pd" + std::to_string(i)});
+        cur_dev.set_pci_bus(i);
+        cur_dev.extensions.push_back({VK_EXT_PCI_BUS_INFO_EXTENSION_NAME, 0});
+        FillInRandomDeviceProps(cur_dev.properties, VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU, VK_API_VERSION_1_1, vendor_id, device_id);
+    }
+
+    EnvVarWrapper device_select_env_var{"VK_LOADER_DEVICE_SELECT", "10de:2684"};
+
+    InstWrapper inst(env.vulkan_functions);
+    inst.create_info.set_api_version(VK_API_VERSION_1_1);
+    inst.CheckCreate();
+
+    PFN_vkGetPhysicalDeviceProperties2 GetPhysDevProps2 = inst.load("vkGetPhysicalDeviceProperties2");
+    ASSERT_NE(GetPhysDevProps2, nullptr);
+
+    uint32_t group_count = expected_groups;
+    std::array<VkPhysicalDeviceGroupProperties, expected_groups> groups{};
+    for (auto& group : groups) group.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_GROUP_PROPERTIES;
+    ASSERT_EQ(VK_SUCCESS, inst->vkEnumeratePhysicalDeviceGroups(inst, &group_count, groups.data()));
+    ASSERT_EQ(group_count, expected_groups);
+
+    // Every group is the default, so the tie falls through to the PCI bus and the groups come back in ascending bus order.
+    for (uint32_t group = 0; group < expected_groups; ++group) {
+        ASSERT_EQ(groups[group].physicalDeviceCount, 1U);
+        VkPhysicalDeviceProperties2 props2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
+        VkPhysicalDevicePCIBusInfoPropertiesEXT pci_bus_info{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PCI_BUS_INFO_PROPERTIES_EXT};
+        props2.pNext = &pci_bus_info;
+        GetPhysDevProps2(groups[group].physicalDevices[0], &props2);
+        ASSERT_EQ(pci_bus_info.pciBus, group);
+    }
+}
+
 // A driver may fail the device extension count query without writing the count. Group sorting must not use the count in
 // that case.
 TEST(SortedPhysicalDevices, DeviceGroupsSortedExtensionQueryFails) {
