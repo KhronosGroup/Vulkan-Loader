@@ -24,7 +24,9 @@ target_link_libraries(loader_specific_options INTERFACE loader_common_options Vu
 target_include_directories(loader_specific_options INTERFACE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/generated ${CMAKE_CURRENT_BINARY_DIR})
 
 # Enable the no discard option in the headers
-target_compile_definitions(loader_specific_options INTERFACE VKAPI_NODISCARD=[[nodiscard]])
+if("c_std_23" IN_LIST CMAKE_C_COMPILE_FEATURES)
+    target_compile_definitions(loader_specific_options INTERFACE VKAPI_NODISCARD=[[nodiscard]])
+endif()
 
 if(WIN32)
 
