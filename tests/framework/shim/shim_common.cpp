@@ -90,6 +90,8 @@ void PlatformShim::reset() {
     hkey_local_machine_drivers.clear();
     hkey_local_machine_settings.clear();
     hkey_current_user_settings.clear();
+    dxgi_adapter_refs = 0;
+    dxgi_factory_refs = 0;
 }
 
 void PlatformShim::add_manifest_to_registry(ManifestCategory category, std::filesystem::path const& path) {

@@ -124,6 +124,35 @@ TEST(ICDInterfaceVersion2PlusEnumerateAdapterPhysicalDevices, version_6_in_drive
     ASSERT_EQ(physical_count, returned_physical_count);
     ASSERT_TRUE(driver.called_enumerate_adapter_physical_devices);
 }
+// A driver manifest named after a known vendor file makes the registry scan ask DXGI whether a matching
+// adapter is present. Every DXGI reference handed to the loader has to be given back.
+TEST(ICDInterfaceVersion2PlusEnumerateAdapterPhysicalDevices, known_driver_in_registry_releases_dxgi_references) {
+    FrameworkEnvironment env{};
+    auto& known_driver = known_driver_list.at(2);  // which driver this test pretends to be
+    auto& driver = env.add_icd(TEST_ICD_PATH_VERSION_2_EXPORT_ICD_ENUMERATE_ADAPTER_PHYSICAL_DEVICES,
+                               ManifestOptions{}.set_json_name(known_driver.filename));
+    driver.add_and_get_physical_device("physical_device_0");
+    driver.min_icd_interface_version = 5;
+
+    DXGI_ADAPTER_DESC1 desc1{};
+    desc1.AdapterLuid = _LUID{10, 1000};
+    desc1.VendorId = known_driver.vendor_id;
+    env.platform_shim->add_dxgi_adapter(GpuType::discrete, desc1);
+    driver.set_adapterLUID(desc1.AdapterLuid);
+
+    {
+        InstWrapper inst{env.vulkan_functions};
+        inst.CheckCreate();
+
+        uint32_t returned_physical_count = 0;
+        ASSERT_EQ(VK_SUCCESS, env.vulkan_functions.vkEnumeratePhysicalDevices(inst.inst, &returned_physical_count, nullptr));
+        ASSERT_EQ(1U, returned_physical_count);
+        ASSERT_TRUE(driver.called_enumerate_adapter_physical_devices);
+    }
+
+    EXPECT_EQ(0, env.platform_shim->dxgi_adapter_refs);
+    EXPECT_EQ(0, env.platform_shim->dxgi_factory_refs);
+}
 // Make the version_6 driver found through the D3DKMT driver discovery mechanism of the loader
 TEST(ICDInterfaceVersion2PlusEnumerateAdapterPhysicalDevices, version_6) {
     FrameworkEnvironment env{};

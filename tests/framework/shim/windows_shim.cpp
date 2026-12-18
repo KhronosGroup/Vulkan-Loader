@@ -192,14 +192,24 @@ HRESULT __stdcall ShimGetDesc1(IDXGIAdapter1* pAdapter,
     }
     return DXGI_ERROR_INVALID_CALL;
 }
-ULONG __stdcall ShimIDXGIFactory1Release(IDXGIFactory1*) { return S_OK; }
-ULONG __stdcall ShimIDXGIFactory6Release(IDXGIFactory6*) { return S_OK; }
-ULONG __stdcall ShimRelease(IDXGIAdapter1*) { return S_OK; }
+ULONG __stdcall ShimIDXGIFactory1Release(IDXGIFactory1*) {
+    platform_shim.dxgi_factory_refs--;
+    return S_OK;
+}
+ULONG __stdcall ShimIDXGIFactory6Release(IDXGIFactory6*) {
+    platform_shim.dxgi_factory_refs--;
+    return S_OK;
+}
+ULONG __stdcall ShimRelease(IDXGIAdapter1*) {
+    platform_shim.dxgi_adapter_refs--;
+    return S_OK;
+}
 
 IDXGIAdapter1* setup_and_get_IDXGIAdapter1(DXGIAdapter& adapter) {
     adapter.adapter_vtbl_instance.GetDesc1 = ShimGetDesc1;
     adapter.adapter_vtbl_instance.Release = ShimRelease;
     adapter.adapter_instance.lpVtbl = &adapter.adapter_vtbl_instance;
+    platform_shim.dxgi_adapter_refs++;
     return &adapter.adapter_instance;
 }
 
@@ -268,11 +278,13 @@ HRESULT __stdcall ShimCreateDXGIFactory1(REFIID riid, void** ppFactory) {
     if (riid == IID_IDXGIFactory1) {
         auto* factory = get_IDXGIFactory1();
         *ppFactory = factory;
+        platform_shim.dxgi_factory_refs++;
         return S_OK;
     }
     if (riid == IID_IDXGIFactory6) {
         auto* factory = get_IDXGIFactory6();
         *ppFactory = factory;
+        platform_shim.dxgi_factory_refs++;
         return S_OK;
     }
     assert(false && "new riid, update shim code to handle");
