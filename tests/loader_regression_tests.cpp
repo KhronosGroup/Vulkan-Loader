@@ -1747,15 +1747,21 @@ TEST(TryLoadWrongBinaries, WrongICD) {
     env.add_icd(TEST_ICD_PATH_VERSION_2).add_physical_device("physical_device_0");
     env.add_icd(CURRENT_PLATFORM_DUMMY_BINARY_WRONG_TYPE, ManifestOptions{}.set_is_fake(true));
 
+#if defined(__FreeBSD__)
+    // rtld uses the same diagnostic for an unsupported ELF class or byte order.
+    DebugUtilsLogger log{VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT};
+#else
     DebugUtilsLogger log{VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT};
+#endif
     InstWrapper inst{env.vulkan_functions};
     FillDebugUtilsCreateDetails(inst.create_info, log);
     inst.CheckCreate();
 
 #if _WIN32 || _WIN64
     ASSERT_TRUE(log.find("Failed to open dynamic library"));
-#endif
-#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__GNU__) || defined(__QNX__)
+#elif defined(__FreeBSD__)
+    ASSERT_TRUE(log.find("unsupported file layout"));
+#elif defined(__linux__) || defined(__OpenBSD__) || defined(__GNU__) || defined(__QNX__)
 #if defined(__x86_64__) || __ppc64__ || __aarch64__
     ASSERT_TRUE(log.find("wrong ELF class: ELFCLASS32"));
 #else
@@ -1790,12 +1796,11 @@ TEST(TryLoadWrongBinaries, WrongExplicit) {
     inst.CheckCreate(VK_ERROR_LAYER_NOT_PRESENT);
 
     // Should get an error message for the explicit layer
-#if !defined(__APPLE__)
+#if !defined(__APPLE__) && !defined(__FreeBSD__)
     ASSERT_TRUE(log.find(std::string("Requested layer \"") + std::string(layer_name) + std::string("\" was wrong bit-type!")));
-#else   // __APPLE__
-        // Apple only throws a wrong library type of error
+#else
     ASSERT_TRUE(log.find(std::string("Requested layer \"") + std::string(layer_name) + std::string("\" failed to load!")));
-#endif  // __APPLE__
+#endif
 }
 
 TEST(TryLoadWrongBinaries, WrongImplicit) {
@@ -1820,13 +1825,12 @@ TEST(TryLoadWrongBinaries, WrongImplicit) {
     // application asking for them.
     inst.CheckCreate();
 
-#if !defined(__APPLE__)
+#if !defined(__APPLE__) && !defined(__FreeBSD__)
     // Should get an info message for the bad implicit layer
     ASSERT_TRUE(log.find(std::string("Requested layer \"") + std::string(layer_name) + std::string("\" was wrong bit-type.")));
-#else   // __APPLE__
-    // Apple only throws a wrong library type of error
+#else
     ASSERT_TRUE(log.find(std::string("Requested layer \"") + std::string(layer_name) + std::string("\" failed to load.")));
-#endif  // __APPLE__
+#endif
 }
 
 TEST(TryLoadWrongBinaries, WrongExplicitAndImplicit) {
@@ -1857,16 +1861,15 @@ TEST(TryLoadWrongBinaries, WrongExplicitAndImplicit) {
     // Explicit layer not found should generate a VK_ERROR_LAYER_NOT_PRESENT error message.
     inst.CheckCreate(VK_ERROR_LAYER_NOT_PRESENT);
 
-#if !defined(__APPLE__)
+#if !defined(__APPLE__) && !defined(__FreeBSD__)
     // Should get error messages for both (the explicit is second and we don't want the implicit to return before the explicit
     // triggers a failure during vkCreateInstance)
     ASSERT_TRUE(log.find(std::string("Requested layer \"") + std::string(layer_name_0) + std::string("\" was wrong bit-type!")));
     ASSERT_TRUE(log.find(std::string("Requested layer \"") + std::string(layer_name_1) + std::string("\" was wrong bit-type.")));
-#else   // __APPLE__
-    // Apple only throws a wrong library type of error
+#else
     ASSERT_TRUE(log.find(std::string("Requested layer \"") + std::string(layer_name_0) + std::string("\" failed to load!")));
     ASSERT_TRUE(log.find(std::string("Requested layer \"") + std::string(layer_name_1) + std::string("\" failed to load.")));
-#endif  // __APPLE__
+#endif
 }
 
 TEST(TryLoadWrongBinaries, WrongExplicitAndImplicitErrorOnly) {
@@ -1897,15 +1900,14 @@ TEST(TryLoadWrongBinaries, WrongExplicitAndImplicitErrorOnly) {
     // Explicit layer not found should generate a VK_ERROR_LAYER_NOT_PRESENT error message.
     inst.CheckCreate(VK_ERROR_LAYER_NOT_PRESENT);
 
-#if !defined(__APPLE__)
+#if !defined(__APPLE__) && !defined(__FreeBSD__)
     // Should not get an error messages for either
     ASSERT_TRUE(log.find(std::string("Requested layer \"") + std::string(layer_name_0) + std::string("\" was wrong bit-type!")));
     ASSERT_FALSE(log.find(std::string("Requested layer \"") + std::string(layer_name_1) + std::string("\" was wrong bit-type.")));
-#else   // __APPLE__
-    // Apple only throws a wrong library type of error
+#else
     ASSERT_TRUE(log.find(std::string("Requested layer \"") + std::string(layer_name_0) + std::string("\" failed to load!")));
     ASSERT_FALSE(log.find(std::string("Requested layer \"") + std::string(layer_name_1) + std::string("\" failed to load.")));
-#endif  // __APPLE__
+#endif
 }
 
 TEST(TryLoadWrongBinaries, BadExplicit) {
