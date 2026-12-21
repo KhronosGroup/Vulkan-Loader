@@ -292,7 +292,7 @@ class LoaderWsiGenerator(BaseGenerator):
 
                     icd_unsupported_log_level = "VULKAN_LOADER_ERROR_BIT"
                     if icd_unsupported_ext_return == "VK_SUCCESS":
-                        icd_unsupported_log_level = "VULKAN_LOADER_WARN_BIT"
+                        icd_unsupported_log_level = "VULKAN_LOADER_INFO_BIT"
 
                     out.append(f'''
                     LOADER_EXPORT VKAPI_ATTR {command.returnType} VKAPI_CALL {command.name}({", ".join(param_decl)}) {{
@@ -318,7 +318,7 @@ class LoaderWsiGenerator(BaseGenerator):
 
                         if (NULL == icd_term->dispatch.{command.name[2:]}) {{
                             loader_log(loader_inst, {icd_unsupported_log_level}, 0,
-                                    "ICD for selected physical device does not export {command.name}!");
+                                    "ICD for selected physical device does not export {command.name}{"!" if icd_unsupported_ext_return != "VK_SUCCESS" else ""}");
                         ''')
                     # VK_KHR_display functions have params which need zeroing out in the error path
                     if command.name in ['vkGetPhysicalDeviceDisplayPlanePropertiesKHR', 'vkGetPhysicalDeviceDisplayPropertiesKHR', 'vkGetDisplayModePropertiesKHR']:

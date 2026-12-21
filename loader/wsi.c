@@ -701,6 +701,8 @@ VKAPI_ATTR VkResult VKAPI_CALL terminator_GetPhysicalDeviceDisplayProperties2KHR
 
     // If the icd doesn't support VK_KHR_display, then no properties are available
     if (icd_term->dispatch.GetPhysicalDeviceDisplayPropertiesKHR == NULL) {
+        loader_log(icd_term->this_instance, VULKAN_LOADER_INFO_BIT, 0,
+                   "ICD for selected physical device does not export vkGetPhysicalDeviceDisplayPropertiesKHR");
         *pPropertyCount = 0;
         return VK_SUCCESS;
     }
@@ -756,6 +758,8 @@ VKAPI_ATTR VkResult VKAPI_CALL terminator_GetPhysicalDeviceDisplayPlanePropertie
 
     // If the icd doesn't support VK_KHR_display, then no properties are available
     if (icd_term->dispatch.GetPhysicalDeviceDisplayPlanePropertiesKHR == NULL) {
+        loader_log(icd_term->this_instance, VULKAN_LOADER_INFO_BIT, 0,
+                   "ICD for selected physical device does not export vkGetPhysicalDeviceDisplayPlanePropertiesKHR");
         *pPropertyCount = 0;
         return VK_SUCCESS;
     }
@@ -870,6 +874,8 @@ VKAPI_ATTR VkResult VKAPI_CALL terminator_GetDisplayPlaneCapabilities2KHR(VkPhys
 
     // If the icd doesn't support VK_KHR_display, then there are no capabilities
     if (NULL == icd_term->dispatch.GetDisplayPlaneCapabilitiesKHR) {
+        loader_log(icd_term->this_instance, VULKAN_LOADER_INFO_BIT, 0,
+                   "ICD for selected physical device does not export vkGetDisplayPlaneCapabilitiesKHR");
         if (pCapabilities) {
             memset(&pCapabilities->capabilities, 0, sizeof(VkDisplayPlaneCapabilitiesKHR));
         }
