@@ -1,4 +1,5 @@
 # Vulkan Loader
+DO NOT MERGE
 
 This project provides the Khronos official Vulkan Loader for all platforms except [Android](https://android.googlesource.com/platform/frameworks/native/+/master/vulkan/)
 
